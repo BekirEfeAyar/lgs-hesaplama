@@ -309,7 +309,7 @@
 
   function ayarlarGetir() {
     return Object.assign(
-      { okulAdi: "", sinif: "8", hedefSehir: "", hedefPuan: 350, otoKaydet: true },
+      { okulAdi: "", sinif: "8", hedefSehir: "", hedefPuan: 350, hedefLiseler: [], otoKaydet: true },
       oku(A.ayarlar, {})
     );
   }
@@ -401,3 +401,4 @@
     herSeyiSifirla,
   };
 })(window.LGS);
+

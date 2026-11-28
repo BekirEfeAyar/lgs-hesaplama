@@ -44,6 +44,7 @@ Kurulum, sunucu, hesap yönetimi, üyelik — hiçbir şey gerekmiyor. Siteyi a�
 - Ada göre arama, 5 farklı sıralama, sayfalama (100'lük sayfalar)
 - "Sadece puanıma yetenler" anahtarı
 - Her satırda ne kadar puan gerektiği yazıyor
+- İstediğin liseleri "Hedefe ekle" ile seç, hedef listesini ayrı kartta takip et ve yalnızca hedeflerini filtrele
 
 ## Puan nasıl hesaplanıyor?
 
@@ -275,3 +276,4 @@ git push
 ```
 
 1–2 dakika içinde site kendiliğinden güncellenir.
+

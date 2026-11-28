@@ -21,6 +21,7 @@
     arama: "",
     siralama: "taban-desc",
     sadeceYerlesir: false,
+    sadeceHedefler: false,
   };
 
   /** Listede kaç kayıt gösteriliyor (sayfalama). */
@@ -39,6 +40,30 @@
     return puanYuvarla(p === null || p === undefined ? 350 : p);
   }
 
+  /** Kullanıcının seçtiği lise id'leri. Eski veya bozuk kayıtlar güvenle ayıklanır. */
+  function hedefLiselerGetir() {
+    const hedefler = D.ayarlarGetir().hedefLiseler;
+    return Array.isArray(hedefler) ? [...new Set(hedefler.filter((id) => typeof id === "string"))] : [];
+  }
+
+  function hedefLiseSecili(lise) {
+    return hedefLiselerGetir().includes(lise.id);
+  }
+
+  function hedefLiseDegistir(lise) {
+    const hedefler = hedefLiselerGetir();
+    const sira = hedefler.indexOf(lise.id);
+    if (sira === -1) {
+      hedefler.push(lise.id);
+      bildir(lise.ad + " hedef liselerine eklendi.");
+    } else {
+      hedefler.splice(sira, 1);
+      bildir(lise.ad + " hedef liselerinden çıkarıldı.");
+    }
+    D.ayarlarYaz(Object.assign(D.ayarlarGetir(), { hedefLiseler: hedefler }));
+    yenidenCiz();
+  }
+
   function ciz(kap) {
     if (durum.puan === null || durum.puan === undefined) durum.puan = hedefPuanGetir();
     kap.appendChild(puanKutusu());
@@ -50,8 +75,56 @@
         "Bu liste 2025 ilk yerleştirme sonuçlarına dayanır (taban: unsalim.com rehberi; yüzdelik dilim: tabanpuanlari.net + terapotikakademi.com, taban eşleşmesiyle doğrulandı). 2026 puanları henüz açıklanmadı. Tercih yaparken MEB'in güncel duyurularını teyit et."
       )
     );
+    kap.appendChild(hedefLiselerKutusu());
     kap.appendChild(filtreler());
     kap.appendChild(sonuclar());
+  }
+
+  /* ------------------------------------------------------------ hedef liseler */
+
+  function hedefLiselerKutusu() {
+    const tumLiseler = D.liseleriGetir();
+    const hedefIdleri = hedefLiselerGetir();
+    const hedefler = hedefIdleri.map((id) => tumLiseler.find((l) => l.id === id)).filter(Boolean);
+    const kart = el("section", { class: "kart hedef-liseler-kutusu", "aria-labelledby": "hedef-liseler-baslik" });
+    const baslik = el("div", { class: "hedef-liseler-baslik" },
+      el("div", null,
+        el("div", { class: "kart-bas", id: "hedef-liseler-baslik", text: "Hedef liselerim" }),
+        el("p", { class: "ipucu", text: "Listeden istediğin kadar lise seç; seçimlerin bu tarayıcıda saklanır." })
+      ),
+      el("span", { class: "sayac", text: String(hedefler.length) })
+    );
+    kart.appendChild(baslik);
+
+    if (!hedefler.length) {
+      kart.appendChild(el("p", { class: "hedef-lise-bos", text: "Henüz hedef lise seçmedin. Lise listesindeki “Hedefe ekle” düğmesini kullanabilirsin." }));
+      return kart;
+    }
+
+    const liste = el("div", { class: "hedef-lise-listesi" });
+    hedefler.forEach((l) => {
+      const tabanYok = l.taban === null || l.taban === undefined;
+      const yeter = !tabanYok && durum.puan >= l.taban;
+      const durumMetni = tabanYok ? "Taban puan yok" : yeter ? "Puanın yeterli" : (l.taban - durum.puan).toFixed(1).replace(".", ",") + " puan gerek";
+      liste.appendChild(el("div", { class: "hedef-lise" },
+        el("div", { class: "hedef-lise-bilgi" },
+          el("strong", { text: l.ad }),
+          el("span", { text: l.sehir + " · " + l.ilce + " · " + (tabanYok ? "—" : puanBicim(l.taban)) })
+        ),
+        el("span", { class: "hedef-lise-durum " + (tabanYok ? "notr" : yeter ? "tamam" : "eksik"), text: durumMetni }),
+        el("button", { class: "btn kucuk hayalet hedef-lise-cikar", type: "button", text: "Çıkar", "aria-label": l.ad + " hedef liselerinden çıkar", onClick: () => hedefLiseDegistir(l) })
+      ));
+    });
+    kart.appendChild(liste);
+    kart.appendChild(el("button", {
+      class: "btn kucuk hayalet", type: "button", text: "Tüm hedefleri temizle",
+      onClick: () => {
+        D.ayarlarYaz(Object.assign(D.ayarlarGetir(), { hedefLiseler: [] }));
+        bildir("Hedef liselerin temizlendi.");
+        yenidenCiz();
+      },
+    }));
+    return kart;
   }
 
   /* ---------------------------------------------------------------- puan kutusu */
@@ -282,6 +355,19 @@
     });
     satirlar.appendChild(onay);
 
+    const hedefOnay = el(
+      "label",
+      { class: "anahtar" },
+      el("input", { type: "checkbox", checked: durum.sadeceHedefler }),
+      el("span", { class: "anahtar-govde" }),
+      el("span", { class: "anahtar-etiket", text: "Yalnızca hedef liselerim" })
+    );
+    hedefOnay.querySelector("input").addEventListener("change", (ev) => {
+      durum.sadeceHedefler = ev.target.checked;
+      goster();
+    });
+    satirlar.appendChild(hedefOnay);
+
     // "Filtreleri temizle" her zaman DOM'da durur; görünürlüğü güncellenir.
     // Böylece arama kutusuna yazarken odak kaybolmaz, filtre kartı yeniden kurulmaz.
     const temizleBtn = el("button", {
@@ -295,13 +381,14 @@
         durum.tur = "";
         durum.arama = "";
         durum.sadeceYerlesir = false;
+        durum.sadeceHedefler = false;
         yenidenCiz();
       },
     });
     satirlar.appendChild(temizleBtn);
     kart.appendChild(satirlar);
     temizleBtn.hidden = !(
-      durum.bolge || durum.sehir || durum.ilce || durum.tur || durum.arama || durum.sadeceYerlesir
+      durum.bolge || durum.sehir || durum.ilce || durum.tur || durum.arama || durum.sadeceYerlesir || durum.sadeceHedefler
     );
     return kart;
   }
@@ -321,7 +408,7 @@
     // Filtre kartındaki "temizle" butonunun görünürlüğünü güncelle
     const temizle = document.getElementById("filtre-temizle");
     if (temizle) {
-      const aktif = !!(durum.bolge || durum.sehir || durum.ilce || durum.tur || durum.arama || durum.sadeceYerlesir);
+      const aktif = !!(durum.bolge || durum.sehir || durum.ilce || durum.tur || durum.arama || durum.sadeceYerlesir || durum.sadeceHedefler);
       temizle.hidden = !aktif;
     }
     const kap = document.getElementById("sonuc-alan");
@@ -350,12 +437,14 @@
   function sonuclar() {
     const kap = el("div", { id: "sonuc-alan" });
     const tumu = D.liseleriGetir();
+    const hedefIdleri = hedefLiselerGetir();
 
     let liste = tumu.filter((l) => {
       if (durum.sehir && l.sehir !== durum.sehir) return false;
       if (durum.ilce && l.ilce !== durum.ilce) return false;
       if (durum.bolge && LGS.bolge(l.sehir) !== durum.bolge) return false;
       if (durum.tur && l.tur !== durum.tur) return false;
+      if (durum.sadeceHedefler && !hedefIdleri.includes(l.id)) return false;
       if (durum.arama) {
         const q = durum.arama.toLocaleLowerCase("tr");
         if (!(l.ad + " " + l.sehir + " " + l.ilce).toLocaleLowerCase("tr").includes(q)) return false;
@@ -371,7 +460,7 @@
       el(
         "div",
         { class: "bolum-baslik" },
-        durum.sadeceYerlesir ? "Puanına yeten liseler" : "Lise listesi",
+        durum.sadeceHedefler ? "Hedef liselerim" : durum.sadeceYerlesir ? "Puanına yeten liseler" : "Lise listesi",
         el("span", { class: "sayac", text: liste.length })
       )
     );
@@ -400,7 +489,8 @@
         el("span", { text: "Lise" }),
         el("span", { text: "İlçe" }),
         el("span", { text: "Taban" }),
-        el("span", { text: "Durum" })
+        el("span", { text: "Durum" }),
+        el("span", { text: "Hedef" })
       )
     );
     // Sayfalama: ilk 100 kayıt, gerisi butonla
@@ -445,7 +535,7 @@
     }
 
     kutu.appendChild(el("h3", { text: "Bu filtrede lise bulunamadı" }));
-    kutu.appendChild(el("p", { text: "Filtreleri gevşetmeyi dene." }));
+    kutu.appendChild(el("p", { text: durum.sadeceHedefler ? "Henüz hedef lise seçmedin veya diğer filtreler seçimini gizliyor." : "Filtreleri gevşetmeyi dene." }));
     return kutu;
   }
 
@@ -533,9 +623,18 @@
       ),
       tabanYok
         ? el("div", { class: "lise-durum notr", text: "puan yok", title: "Bu programın 2025 taban puanı oluşmadı" })
-        : el("div", { class: "lise-durum " + (yeter ? "tamam" : "eksik") }, yeter ? "Yeterli ✓" : fark.toFixed(1).replace(".", ",") + " puan gerek")
+        : el("div", { class: "lise-durum " + (yeter ? "tamam" : "eksik") }, yeter ? "Yeterli ✓" : fark.toFixed(1).replace(".", ",") + " puan gerek"),
+      el("button", {
+        class: "btn kucuk " + (hedefLiseSecili(l) ? "birincil" : "hayalet") + " lise-hedef-btn",
+        type: "button",
+        text: hedefLiseSecili(l) ? "Hedefim ✓" : "Hedefe ekle",
+        title: hedefLiseSecili(l) ? "Hedef liselerimden çıkar" : "Hedef liselerime ekle",
+        "aria-pressed": hedefLiseSecili(l),
+        onClick: () => hedefLiseDegistir(l),
+      })
     );
   }
 
   LGS.lise = { ciz, durum: () => durum, puanaGit };
 })(window.LGS);
+
