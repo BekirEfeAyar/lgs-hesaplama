@@ -13,7 +13,7 @@
 
   // Ekran ölçekleri — sekme değişince korunur
   let durum = {
-    puan: 350,
+    puan: null,
     bolge: "",
     sehir: "",
     ilce: "",
@@ -32,9 +32,15 @@
     return Math.round((Number(p) || 0) * 10) / 10;
   }
 
-  function ciz(kap) {
+  /** Kayıtlı hedef puanı okur; yoksa 350 döner. */
+  function hedefPuanGetir() {
     const ayarlar = D.ayarlarGetir();
-    if (!durum.puan) durum.puan = puanYuvarla(ayarlar.hedefPuan || 350);
+    const p = ayarlar.hedefPuan;
+    return puanYuvarla(p === null || p === undefined ? 350 : p);
+  }
+
+  function ciz(kap) {
+    if (durum.puan === null || durum.puan === undefined) durum.puan = hedefPuanGetir();
     kap.appendChild(puanKutusu());
     kap.appendChild(
       el(
@@ -51,7 +57,6 @@
   /* ---------------------------------------------------------------- puan kutusu */
 
   function puanKutusu() {
-    const ayarlar = D.ayarlarGetir();
     const ozet = LGS.puan.ozet(D.denemeleriGetir());
 
     const kart = el("div", { class: "kart puan-kutusu" });
@@ -61,47 +66,120 @@
     const sayi = el("input", {
       type: "number", min: "0", max: String(LGS.MAX_PUAN), step: "0.1",
       value: String(durum.puan), class: "puan-giris", id: "puan-giris",
+      "aria-label": "Hedef puan",
     });
     const kaydirici = el("input", {
       type: "range", min: "0", max: String(LGS.MAX_PUAN), step: "1",
       value: String(Math.round(durum.puan)), class: "puan-kaydirici", id: "puan-kaydirici",
+      "aria-label": "Hedef puan kaydırıcısı",
     });
 
-    sayi.addEventListener("input", () => {
-      durum.puan = puanYuvarla(Math.max(0, Math.min(LGS.MAX_PUAN, Number(sayi.value) || 0)));
-      goster();
-    });
-    kaydirici.addEventListener("input", () => {
-      durum.puan = Number(kaydirici.value);
-      sayi.value = durum.puan;
-      goster();
-    });
     satir.appendChild(el("div", { class: "puan-girdi" }, sayi, el("span", { class: "puan-birim", text: "/ " + LGS.MAX_PUAN })));
     satir.appendChild(el("div", { class: "puan-araligi" }, kaydirici));
     kart.appendChild(satir);
 
+    const kayitSatir = el("div", { class: "hedef-kayit" });
+    const kayitBtn = el("button", {
+      class: "btn kucuk hayalet",
+      type: "button",
+      id: "hedef-kaydet",
+      text: "Hedefi kaydet",
+      title: "Hedef puanı bu tarayıcıya kaydet",
+    });
+    const kayitDurum = el("span", { class: "hedef-kayit-durum", "aria-live": "polite" });
+    kayitSatir.appendChild(kayitBtn);
+    kayitSatir.appendChild(kayitDurum);
+    kart.appendChild(kayitSatir);
+
     const hizli = el("div", { class: "hizli-butonlar" });
+    const hedefChip = el("button", {
+      class: "btn kucuk hayalet",
+      type: "button",
+      text: "Hedefim (" + puanBicim(hedefPuanGetir()) + ")",
+      title: "Kayıtlı hedef puana dön",
+      "data-puan": String(hedefPuanGetir()),
+      onClick: () => {
+        durum.puan = hedefPuanGetir();
+        sayi.value = durum.puan;
+        kaydirici.value = Math.round(durum.puan);
+        kayitDurumunuGuncelle();
+        goster();
+      },
+    });
+    hizli.appendChild(hedefChip);
     [
-      { etiket: "Hedefim", puan: ayarlar.hedefPuan || 350 },
       { etiket: "Son denemem", puan: ozet.sonPuan },
       { etiket: "Ortalamam", puan: ozet.adet ? ozet.ortalama : null },
     ].forEach((h) => {
       if (h.puan === null || h.puan === undefined) return;
+      const p = puanYuvarla(h.puan);
       hizli.appendChild(
         el("button", {
-          class: "btn kucuk" + (Math.round(h.puan) === Math.round(durum.puan) ? " birincil" : " hayalet"),
-          text: h.etiket + " (" + puanBicim(h.puan) + ")",
+          class: "btn kucuk hayalet",
+          type: "button",
+          text: h.etiket + " (" + puanBicim(p) + ")",
+          "data-puan": String(p),
           onClick: () => {
-            const p = puanYuvarla(h.puan);
             durum.puan = p;
             sayi.value = p;
             kaydirici.value = Math.round(p);
+            kayitDurumunuGuncelle();
             goster();
           },
         })
       );
     });
     kart.appendChild(hizli);
+
+    function hedefiKaydet() {
+      const p = puanYuvarla(durum.puan);
+      const ayarlar = Object.assign(D.ayarlarGetir(), { hedefPuan: p });
+      if (!D.ayarlarYaz(ayarlar)) {
+        bildir("Hedef puan kaydedilemedi.", "hata");
+        return;
+      }
+      kayitDurumunuGuncelle();
+      bildir("Hedef puan " + puanBicim(p) + " olarak kaydedildi.");
+    }
+
+    function kayitDurumunuGuncelle() {
+      const kayitli = hedefPuanGetir();
+      const ayni = Math.abs(kayitli - durum.puan) < 0.05;
+      kayitBtn.disabled = ayni;
+      kayitBtn.classList.toggle("birincil", !ayni);
+      kayitBtn.classList.toggle("hayalet", ayni);
+      kayitBtn.textContent = ayni ? "Hedef kayıtlı" : "Hedefi kaydet";
+      kayitDurum.textContent =
+        "Kayıtlı hedef: " + puanBicim(kayitli) + (ayni ? "" : " · yeni değer kaydedilmedi");
+      hedefChip.textContent = "Hedefim (" + puanBicim(kayitli) + ")";
+      hedefChip.dataset.puan = String(kayitli);
+      hizli.querySelectorAll("button").forEach((b) => {
+        const aktif = Math.abs(Number(b.dataset.puan) - durum.puan) < 0.05;
+        b.classList.toggle("birincil", aktif);
+        b.classList.toggle("hayalet", !aktif);
+      });
+    }
+
+    sayi.addEventListener("input", () => {
+      durum.puan = puanYuvarla(Math.max(0, Math.min(LGS.MAX_PUAN, Number(sayi.value) || 0)));
+      kayitDurumunuGuncelle();
+      goster();
+    });
+    sayi.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (Math.abs(hedefPuanGetir() - durum.puan) >= 0.05) hedefiKaydet();
+      }
+    });
+    kaydirici.addEventListener("input", () => {
+      durum.puan = Number(kaydirici.value);
+      sayi.value = durum.puan;
+      kayitDurumunuGuncelle();
+      goster();
+    });
+    kayitBtn.addEventListener("click", hedefiKaydet);
+
+    kayitDurumunuGuncelle();
     return kart;
   }
 

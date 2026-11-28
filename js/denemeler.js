@@ -14,6 +14,34 @@
     return !!(B() && B().girisVar());
   }
 
+  /** Tek ondalığa yuvarlar. */
+  function ondaBir(x) {
+    return Math.round((Number(x) || 0) * 10) / 10;
+  }
+
+  /** Kayıtlı hedef puanı okur; yoksa 350 döner. */
+  function hedefPuanGetir() {
+    const a = D.ayarlarGetir();
+    const p = a.hedefPuan;
+    return ondaBir(p === null || p === undefined ? 350 : p);
+  }
+
+  /** Bir puanın kayıtlı hedefe göre durumunu ve okunur metnini verir. */
+  function hedefKarsilastir(puan, hedef) {
+    const fark = ondaBir(puan - hedef);
+    return {
+      fark: fark,
+      uzaklik: Math.abs(fark),
+      sinif: fark >= 0 ? "ulasti" : "eksik",
+      metin:
+        fark > 0
+          ? "Hedefin " + puanBicim(fark) + " puan üstünde"
+          : fark < 0
+            ? "Hedefe " + puanBicim(-fark) + " puan kaldı"
+            : "Hedefe ulaştın",
+    };
+  }
+
   /* ---------------------------------------------------------------- liste */
 
   function ciz(kap) {
@@ -46,8 +74,9 @@
       return;
     }
 
+    const hedef = hedefPuanGetir();
     const liste = el("div", { class: "liste" });
-    denemeler.forEach((d) => liste.appendChild(denemeKarti(d)));
+    denemeler.forEach((d, i) => liste.appendChild(denemeKarti(d, hedef, denemeler[i + 1] || null)));
     kap.appendChild(liste);
   }
 
@@ -129,8 +158,24 @@
     );
   }
 
-  function denemeKarti(d) {
+  function denemeKarti(d, hedef, onceki) {
     const h = LGS.puan.hesapla(d);
+    const hedefDurum = hedefKarsilastir(h.puan, hedef);
+
+    // Hedefe yaklaşma/uzaklaşma, bir önceki (tarih olarak) denemeye göre ölçülür.
+    let trend = null;
+    if (onceki) {
+      const oncekiDurum = hedefKarsilastir(LGS.puan.hesapla(onceki).puan, hedef);
+      const degisim = ondaBir(oncekiDurum.uzaklik - hedefDurum.uzaklik);
+      if (degisim > 0) {
+        trend = { sinif: "yaklasti", metin: "Hedefe " + puanBicim(degisim) + " puan yaklaştın" };
+      } else if (degisim < 0) {
+        trend = { sinif: "uzaklasti", metin: "Hedeften " + puanBicim(-degisim) + " puan uzaklaştın" };
+      } else {
+        trend = { sinif: "ayni", metin: "Hedef mesafesi değişmedi" };
+      }
+    }
+
     return el(
       "article",
       { class: "kart deneme-kart" },
@@ -149,6 +194,18 @@
           )
         ),
         el("div", { class: "puan-rozet " + puanSinif(h.puan) }, el("strong", { text: puanBicim(h.puan) }), el("span", { text: "puan" }))
+      ),
+      el(
+        "div",
+        { class: "deneme-hedef" },
+        el(
+          "span",
+          { class: "hedef-rozet " + hedefDurum.sinif, title: "Kayıtlı hedef puan: " + puanBicim(hedef) },
+          el("span", { class: "hedef-rozet-etiket", text: "Hedef " + puanBicim(hedef) }),
+          " ",
+          el("strong", { text: hedefDurum.metin })
+        ),
+        trend ? el("span", { class: "hedef-trend " + trend.sinif, text: trend.metin }) : null
       ),
       el(
         "div",
@@ -202,6 +259,7 @@
       return;
     }
     const kopya = JSON.parse(JSON.stringify(deneme));
+    const hedef = hedefPuanGetir();
 
     const form = el("div", { class: "form" });
 
@@ -264,6 +322,7 @@
     function tabloyuGuncelle() {
       const anlik = veriyiTopla();
       const h = LGS.puan.hesapla(anlik);
+      const hedefDurum = hedefKarsilastir(h.puan, hedef);
       LGS.DERSLER.forEach((ders) => {
         const satir = h.dersler.find((x) => x.id === ders.id);
         netHucreleri[ders.id].textContent = netBicim(satir.net);
@@ -277,7 +336,14 @@
           el("span", { class: "canli-etiket", text: "Tahmini LGS puanın" }),
           el("strong", { class: "canli-puan-sayi " + puanSinif(h.puan), text: puanBicim(h.puan) }),
           el("div", { class: "canli-net", text: "Toplam net " + netBicim(h.toplamNet) + " / " + LGS.TOPLAM_SORU }),
-          el("div", { class: "canli-ozet", text: "D " + h.toplamD + " · Y " + h.toplamY + " · B " + h.toplamB })
+          el("div", { class: "canli-ozet", text: "D " + h.toplamD + " · Y " + h.toplamY + " · B " + h.toplamB }),
+          el(
+            "div",
+            { class: "canli-hedef " + hedefDurum.sinif },
+            el("span", { class: "canli-hedef-etiket", text: "Hedef " + puanBicim(hedef) }),
+            " ",
+            el("strong", { text: hedefDurum.metin })
+          )
         )
       );
       if (h.hatali.length) {
