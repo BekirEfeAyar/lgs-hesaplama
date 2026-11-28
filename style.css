@@ -910,7 +910,7 @@ textarea {
 .lise-bas,
 .lise-satir {
   display: grid;
-  grid-template-columns: 2.4fr 1.1fr 0.9fr 1.2fr;
+  grid-template-columns: 2.2fr 1.1fr 0.8fr 1.1fr auto;
   gap: 10px;
   align-items: center;
   padding: 11px 14px;
@@ -926,7 +926,8 @@ textarea {
 }
 
 .lise-bas span:nth-child(3),
-.lise-bas span:nth-child(4) {
+.lise-bas span:nth-child(4),
+.lise-bas span:nth-child(5) {
   text-align: right;
 }
 
@@ -1054,6 +1055,43 @@ textarea {
 .lise-satir.bilinmiyor {
   opacity: 0.75;
 }
+
+/* ---------------------------------------------------------------- hedef liseler */
+
+.hedef-liseler-baslik {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.hedef-liseler-baslik .ipucu { margin: 3px 0 0; }
+
+.hedef-lise-bos { margin: 14px 0 0; color: var(--metin-soluk); }
+
+.hedef-lise-listesi { display: grid; gap: 8px; margin: 14px 0; }
+
+.hedef-lise {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--kenar);
+  border-radius: var(--r);
+  background: var(--yuzey-2);
+}
+
+.hedef-lise-bilgi { min-width: 0; }
+.hedef-lise-bilgi strong { display: block; }
+.hedef-lise-bilgi span { color: var(--metin-soluk); font-size: 12px; }
+
+.hedef-lise-durum { font-size: 12px; font-weight: 700; }
+.hedef-lise-durum.tamam { color: var(--iyi); }
+.hedef-lise-durum.eksik { color: var(--hata); }
+.hedef-lise-durum.notr { color: var(--metin-soluk); }
+
+.lise-hedef-btn { white-space: nowrap; justify-self: end; }
 
 /* ---------------------------------------------------------------- hesap */
 
@@ -1510,6 +1548,11 @@ button:disabled {
   .lise-taban strong {
     display: inline;
   }
+
+  .lise-hedef-btn { grid-column: 2; grid-row: 2; }
+
+  .hedef-lise { grid-template-columns: minmax(0, 1fr) auto; }
+  .hedef-lise-cikar { grid-column: 2; }
 
   .tablo-bas,
   .tablo-satir {
@@ -2254,3 +2297,4 @@ h3 {
     font-size: 22px;
   }
 }
+
