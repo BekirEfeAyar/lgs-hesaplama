@@ -17,7 +17,7 @@
     bolge: "",
     sehir: "",
     ilce: "",
-    tur: "",
+    turler: [],
     arama: "",
     siralama: "taban-desc",
     sadeceYerlesir: false,
@@ -276,15 +276,19 @@
       }, "Tüm bölgeler")
     );
 
-    // İl — kaç lise kaydı olduğunu gösterek
+    // İl — bölge seçildiyse yalnızca o bölgedeki illeri gösterir.
+    // Böylece 81 illik uzun listeyle uğraşmak gerekmez.
     const sayac = {};
     liseler.forEach((l) => (sayac[l.sehir] = (sayac[l.sehir] || 0) + 1));
-    const ilAdlari = [...new Set(IL_ILCE_TUMU.map((x) => x.il))].sort((a, b) => a.localeCompare(b, "tr"));
+    const ilAdlari = IL_ILCE_TUMU
+      .filter((x) => !durum.bolge || x.bolge === durum.bolge)
+      .map((x) => x.il)
+      .sort((a, b) => a.localeCompare(b, "tr"));
     const secenekler = ilAdlari.map((ad) => ({ ad, sayi: sayac[ad] || 0 }));
     secenekler.sort((a, b) => b.sayi - a.sayi || a.ad.localeCompare(b.ad, "tr"));
 
     const ilSec = el("select", { class: "secim" });
-    ilSec.appendChild(el("option", { value: "", text: "Tüm 81 il" }));
+    ilSec.appendChild(el("option", { value: "", text: durum.bolge ? "Tüm " + durum.bolge + " illeri" : "Tüm 81 il" }));
     secenekler.forEach((o) => {
       const metin = o.sayi ? o.ad + " (" + o.sayi + ")" : o.ad + " — veri yok";
       ilSec.appendChild(el("option", { value: o.ad, text: metin, selected: o.ad === durum.sehir }));
@@ -296,22 +300,15 @@
     });
     izgara.appendChild(el("label", { class: "alan" }, el("span", { class: "alan-etiket", text: "İl" }), ilSec));
 
-    // İlçe — seçilen ilin TÜM ilçeleri
-    const ilceKaynak = durum.sehir
-      ? LGS.ilceler(durum.sehir)
-      : [...new Set(liseler.map((l) => l.ilce))].sort((a, b) => a.localeCompare(b, "tr"));
-    izgara.appendChild(secici("İlçe", ilceKaynak, durum.ilce, (v) => {
+    // İlçe adları birden fazla ilde bulunabildiği için önce il seçilmesini isteriz.
+    const ilceKaynak = durum.sehir ? LGS.ilceler(durum.sehir) : [];
+    const ilceSec = secici("İlçe", ilceKaynak, durum.ilce, (v) => {
       durum.ilce = v;
       yenidenCiz();
-    }, durum.sehir ? "Tüm ilçeler (" + ilceKaynak.length + ")" : "Önce il seç"));
-
-    // Tür
-    izgara.appendChild(
-      secici("Tür", LGS.LISE_TURLERI.map((t) => t.ad), (LGS.LISE_TURLERI.find((t) => t.id === durum.tur) || {}).ad || "", (v) => {
-        durum.tur = (LGS.LISE_TURLERI.find((t) => t.ad === v) || {}).id || "";
-        yenidenCiz();
-      }, "Tüm türler")
-    );
+    }, durum.sehir ? "Tüm ilçeler (" + ilceKaynak.length + ")" : "Önce il seç");
+    const ilceSelect = ilceSec.querySelector("select");
+    ilceSelect.disabled = !durum.sehir;
+    izgara.appendChild(ilceSec);
 
     // Arama
     const arama = el("input", { type: "search", value: durum.arama, placeholder: "Lise adı ara…", class: "arama" });
@@ -323,6 +320,34 @@
     izgara.appendChild(el("label", { class: "alan" }, el("span", { class: "alan-etiket", text: "Ara" }), arama));
 
     kart.appendChild(izgara);
+
+    const turKutusu = el("div", { class: "tur-filtre-kutusu" },
+      el("div", { class: "alan-etiket", text: "Okul türü" })
+    );
+    const turButonlar = el("div", { class: "tur-filtreleri", role: "group", "aria-label": "Okul türü filtresi" });
+    turButonlar.appendChild(el("button", {
+      class: "tur-filtre " + (!durum.turler.length ? "etkin" : ""), type: "button", text: "Tümü",
+      "aria-pressed": !durum.turler.length,
+      onClick: () => {
+        durum.turler = [];
+        yenidenCiz();
+      },
+    }));
+    LGS.LISE_TURLERI.forEach((tur) => {
+      const secili = durum.turler.includes(tur.id);
+      turButonlar.appendChild(el("button", {
+        class: "tur-filtre " + (secili ? "etkin" : ""), type: "button", text: tur.ad,
+        "aria-pressed": secili,
+        onClick: () => {
+          durum.turler = secili
+            ? durum.turler.filter((id) => id !== tur.id)
+            : durum.turler.concat(tur.id);
+          yenidenCiz();
+        },
+      }));
+    });
+    turKutusu.appendChild(turButonlar);
+    kart.appendChild(turKutusu);
 
     /* ---- alt satır ---- */
     const satirlar = el("div", { class: "filtre-alt" });
@@ -378,7 +403,7 @@
         durum.bolge = "";
         durum.sehir = "";
         durum.ilce = "";
-        durum.tur = "";
+        durum.turler = [];
         durum.arama = "";
         durum.sadeceYerlesir = false;
         durum.sadeceHedefler = false;
@@ -388,7 +413,7 @@
     satirlar.appendChild(temizleBtn);
     kart.appendChild(satirlar);
     temizleBtn.hidden = !(
-      durum.bolge || durum.sehir || durum.ilce || durum.tur || durum.arama || durum.sadeceYerlesir || durum.sadeceHedefler
+      durum.bolge || durum.sehir || durum.ilce || durum.turler.length || durum.arama || durum.sadeceYerlesir || durum.sadeceHedefler
     );
     return kart;
   }
@@ -408,7 +433,7 @@
     // Filtre kartındaki "temizle" butonunun görünürlüğünü güncelle
     const temizle = document.getElementById("filtre-temizle");
     if (temizle) {
-      const aktif = !!(durum.bolge || durum.sehir || durum.ilce || durum.tur || durum.arama || durum.sadeceYerlesir || durum.sadeceHedefler);
+      const aktif = !!(durum.bolge || durum.sehir || durum.ilce || durum.turler.length || durum.arama || durum.sadeceYerlesir || durum.sadeceHedefler);
       temizle.hidden = !aktif;
     }
     const kap = document.getElementById("sonuc-alan");
@@ -443,7 +468,7 @@
       if (durum.sehir && l.sehir !== durum.sehir) return false;
       if (durum.ilce && l.ilce !== durum.ilce) return false;
       if (durum.bolge && LGS.bolge(l.sehir) !== durum.bolge) return false;
-      if (durum.tur && l.tur !== durum.tur) return false;
+      if (durum.turler.length && !durum.turler.includes(l.tur)) return false;
       if (durum.sadeceHedefler && !hedefIdleri.includes(l.id)) return false;
       if (durum.arama) {
         const q = durum.arama.toLocaleLowerCase("tr");
