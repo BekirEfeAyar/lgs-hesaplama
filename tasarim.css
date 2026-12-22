@@ -11,6 +11,7 @@
   --zemin: #edf3f1;
   --yuzey: rgba(255, 255, 255, 0.72);
   --yuzey-2: rgba(255, 255, 255, 0.46);
+  --yuzey-kati: #fbfdfc;
   --kenar: rgba(13, 42, 35, 0.1);
   --metin: #0b211c;
   --metin-soluk: #5e746d;
@@ -41,6 +42,7 @@
   --zemin: #07110f;
   --yuzey: rgba(15, 33, 29, 0.68);
   --yuzey-2: rgba(26, 51, 44, 0.5);
+  --yuzey-kati: #0e201c;
   --kenar: rgba(226, 255, 246, 0.1);
   --metin: #f1fbf6;
   --metin-soluk: #94ada5;
@@ -974,7 +976,7 @@ textarea:focus {
 .modal {
   border: 1px solid var(--kenar);
   border-radius: 24px;
-  background: color-mix(in srgb, var(--yuzey) 94%, var(--zemin));
+  background: var(--yuzey-kati);
   box-shadow: var(--golge-buyuk);
 }
 
@@ -1437,17 +1439,13 @@ textarea:focus {
 
 /* ------------------------------------------------------ deneme karşılaştırma */
 
-.karsilastir-kart {
+.modal.modal-karsilastir {
+  max-width: 880px;
+}
+
+.karsilastir-panel {
   display: grid;
   gap: 14px;
-}
-
-.karsilastir-bas .kart-bas {
-  margin-bottom: 4px;
-}
-
-.karsilastir-bas .ipucu {
-  max-width: 62ch;
 }
 
 .karsilastir-secim {
@@ -1766,5 +1764,460 @@ textarea:focus {
 
   .karsilastir-tablo-satir {
     font-size: 12px;
+  }
+}
+
+/* ------------------------------------------------------ deneme menüsü / detay */
+
+.deneme-kart-tiklanabilir {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.28s var(--gecis-yumusak),
+    border-color 0.25s ease,
+    box-shadow 0.3s ease,
+    background-color 0.45s ease;
+}
+
+.deneme-kart-tiklanabilir:hover {
+  transform: translate3d(0, -3px, 0);
+  border-color: color-mix(in srgb, var(--ana) 42%, var(--kenar));
+  box-shadow: 0 20px 44px -26px color-mix(in srgb, var(--metin) 34%, transparent);
+}
+
+.deneme-kart-tiklanabilir:active {
+  transform: translate3d(0, -1px, 0) scale(0.995);
+}
+
+.deneme-kart-tiklanabilir:focus-visible {
+  outline: 2px solid var(--ana);
+  outline-offset: 3px;
+}
+
+.deneme-menu-ipucu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed color-mix(in srgb, var(--kenar) 85%, transparent);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--metin-soluk);
+  transition: color 0.25s ease;
+}
+
+.deneme-menu-ipucu-sol,
+.deneme-menu-ipucu-ikon,
+.deneme-menu-ipucu-ok {
+  display: inline-flex;
+  align-items: center;
+}
+
+.deneme-menu-ipucu-sol {
+  gap: 6px;
+}
+
+.deneme-menu-ipucu-ikon .satir-ikon {
+  width: 15px;
+  height: 15px;
+}
+
+.deneme-menu-ipucu-ok .satir-ikon {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.25s var(--gecis-yumusak);
+}
+
+.deneme-kart-tiklanabilir:hover .deneme-menu-ipucu {
+  color: var(--ana);
+}
+
+.deneme-kart-tiklanabilir:hover .deneme-menu-ipucu-ok .satir-ikon {
+  transform: translateX(3px);
+}
+
+.deneme-menu {
+  display: grid;
+  gap: 12px;
+}
+
+.deneme-menu-ozet {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--kenar);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--yuzey-2) 72%, transparent);
+}
+
+.deneme-menu-meta {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--metin-soluk);
+}
+
+.deneme-menu-rozetler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.deneme-menu-hedef {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--metin-soluk);
+}
+
+.deneme-menu-hedef.ulasti {
+  color: var(--iyi);
+}
+
+.deneme-menu-hedef.eksik {
+  color: var(--uyari);
+}
+
+.deneme-menu-liste {
+  display: grid;
+  gap: 8px;
+}
+
+.deneme-menu-oge {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--kenar);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--yuzey-2) 78%, transparent);
+  color: var(--metin);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: menuOgeGel 0.34s var(--gecis-yumusak) both;
+  animation-delay: calc(70ms + var(--sira, 0) * 46ms);
+  transition:
+    transform 0.22s var(--gecis-yumusak),
+    border-color 0.22s ease,
+    background-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.deneme-menu-oge:hover {
+  transform: translate3d(3px, 0, 0);
+  border-color: color-mix(in srgb, var(--ana) 48%, var(--kenar));
+  background: color-mix(in srgb, var(--ana) 7%, var(--yuzey));
+  box-shadow: 0 12px 26px -20px color-mix(in srgb, var(--ana) 60%, transparent);
+}
+
+.deneme-menu-oge:active {
+  transform: translate3d(3px, 0, 0) scale(0.992);
+}
+
+.deneme-menu-oge:focus-visible {
+  outline: 2px solid var(--ana);
+  outline-offset: 2px;
+}
+
+.deneme-menu-ikon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ana) 12%, transparent);
+  color: var(--ana);
+}
+
+.deneme-menu-ikon .satir-ikon {
+  width: 20px;
+  height: 20px;
+}
+
+.deneme-menu-metin {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.deneme-menu-metin strong {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.deneme-menu-metin span {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--metin-soluk);
+}
+
+.deneme-menu-ok {
+  display: inline-flex;
+  color: var(--metin-soluk);
+  transition:
+    transform 0.22s var(--gecis-yumusak),
+    color 0.22s ease;
+}
+
+.deneme-menu-ok .satir-ikon {
+  width: 17px;
+  height: 17px;
+}
+
+.deneme-menu-oge:hover .deneme-menu-ok {
+  color: var(--ana);
+  transform: translateX(3px);
+}
+
+.deneme-menu-oge.sil .deneme-menu-ikon {
+  background: color-mix(in srgb, var(--hata) 11%, transparent);
+  color: var(--hata);
+}
+
+.deneme-menu-oge.sil:hover {
+  border-color: color-mix(in srgb, var(--hata) 42%, var(--kenar));
+  background: color-mix(in srgb, var(--hata) 6%, var(--yuzey));
+}
+
+.deneme-menu-oge.sil:hover .deneme-menu-ok {
+  color: var(--hata);
+}
+
+.deneme-menu-oge:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.deneme-menu-oge:disabled:hover {
+  transform: none;
+  border-color: var(--kenar);
+  background: color-mix(in srgb, var(--yuzey-2) 78%, transparent);
+  box-shadow: none;
+}
+
+@keyframes menuOgeGel {
+  from {
+    opacity: 0;
+    transform: translate3d(-8px, 10px, 0) scale(0.985);
+  }
+}
+
+.deneme-detay {
+  display: grid;
+  gap: 14px;
+}
+
+.deneme-detay > * {
+  animation: menuOgeGel 0.34s var(--gecis-yumusak) both;
+}
+
+.deneme-detay > *:nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.deneme-detay > *:nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.deneme-detay > *:nth-child(4) {
+  animation-delay: 150ms;
+}
+
+.deneme-detay-ust {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px;
+  border: 1px solid var(--kenar);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--yuzey-2) 74%, transparent);
+}
+
+.deneme-detay-puan {
+  display: grid;
+  gap: 2px;
+}
+
+.deneme-detay-etiket {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--metin-soluk);
+}
+
+.deneme-detay-puan strong {
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.deneme-detay-hedef {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--metin-soluk);
+}
+
+.deneme-detay-hedef.ulasti {
+  color: var(--iyi);
+}
+
+.deneme-detay-hedef.eksik {
+  color: var(--uyari);
+}
+
+.deneme-detay-rozetler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-content: flex-start;
+}
+
+.deneme-detay-bolum {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.deneme-detay-tablo {
+  display: grid;
+  margin-top: 8px;
+  border: 1px solid var(--kenar);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.deneme-detay-satir {
+  display: grid;
+  grid-template-columns: minmax(72px, 1.35fr) repeat(3, minmax(0, 0.65fr)) minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.deneme-detay-satir > span:not(:first-child) {
+  text-align: right;
+}
+
+.deneme-detay-bas {
+  background: color-mix(in srgb, var(--yuzey-2) 88%, transparent);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--metin-soluk);
+}
+
+.deneme-detay-satir + .deneme-detay-satir {
+  border-top: 1px solid color-mix(in srgb, var(--kenar) 75%, transparent);
+}
+
+.deneme-detay-ders {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deneme-detay-net {
+  font-weight: 700;
+  color: var(--ana);
+}
+
+.deneme-detay-konular {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.deneme-detay-konu {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--kenar) 85%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--yuzey-2) 65%, transparent);
+}
+
+.deneme-detay-konu strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.deneme-detay-konu span {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--metin-soluk);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .deneme-menu-oge {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 10px;
+  }
+
+  .deneme-menu-ikon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .deneme-detay-ust {
+    padding: 12px;
+  }
+
+  .deneme-detay-puan strong {
+    font-size: 30px;
+  }
+
+  .deneme-detay-satir {
+    grid-template-columns: minmax(64px, 1.3fr) repeat(3, minmax(0, 0.55fr)) minmax(0, 0.9fr);
+    gap: 4px;
+    padding: 7px 8px;
+    font-size: 11.5px;
+  }
+
+  .deneme-detay-bas {
+    font-size: 9.5px;
+  }
+}
+
+@media (hover: none) {
+  .deneme-kart-tiklanabilir:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deneme-menu-oge,
+  .deneme-detay > * {
+    animation: none !important;
+  }
+
+  .deneme-kart-tiklanabilir,
+  .deneme-menu-ipucu,
+  .deneme-menu-ipucu-ok .satir-ikon,
+  .deneme-menu-oge,
+  .deneme-menu-ok {
+    transition: none !important;
   }
 }

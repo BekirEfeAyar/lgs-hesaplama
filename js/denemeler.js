@@ -9,8 +9,15 @@
   const D = LGS.depo;
   const B = () => LGS.bulut;
 
-  // Karşılaştırma seçimleri sekme değişse de korunur.
-  let karsilastirmaSecim = { a: null, b: null };
+  const IKON = {
+    menu: '<svg class="satir-ikon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
+    ok: '<svg class="satir-ikon" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+    gor: '<svg class="satir-ikon" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    karsilastir: '<svg class="satir-ikon" viewBox="0 0 24 24"><path d="M4 7h9M10 4l3 3-3 3"/><path d="M20 17h-9M14 14l-3 3 3 3"/></svg>',
+    duzenle: '<svg class="satir-ikon" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg>',
+    sil: '<svg class="satir-ikon" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
+    lise: '<svg class="satir-ikon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>',
+  };
 
   /** Giriş varsa true (bulut yazılabilir). */
   function bulutta() {
@@ -53,9 +60,6 @@
 
     kap.appendChild(istatistikKartlari(ozet));
     kap.appendChild(seriGrafigi(ozet));
-
-    const karsilastirma = karsilastirmaKarti(denemeler);
-    if (karsilastirma) kap.appendChild(karsilastirma);
 
     const baslik = el(
       "div",
@@ -199,26 +203,31 @@
     return d.tarih ? tarihBicim(d.tarih) + " · " + ad : ad;
   }
 
-  function karsilastirmaKarti(denemeler) {
-    if (denemeler.length < 2) return null;
+  function denemeKarsilastirmaAc(id) {
+    const denemeler = D.denemeleriGetir();
+    if (denemeler.length < 2) {
+      bildir("Karşılaştırmak için en az 2 deneme gerekli", "hata");
+      return;
+    }
+    const indeks = denemeler.findIndex((d) => d.id === id);
+    if (indeks < 0) {
+      bildir("Deneme bulunamadı", "hata");
+      return;
+    }
 
-    const kart = el("section", { class: "kart karsilastir-kart", "aria-labelledby": "karsilastir-baslik" });
-    kart.appendChild(
-      el(
-        "div",
-        { class: "karsilastir-bas" },
-        el(
-          "div",
-          null,
-          el("div", { class: "kart-bas", id: "karsilastir-baslik", text: "Denemeleri karşılaştır" }),
-          el("p", {
-            class: "ipucu",
-            text: "İki deneme seç; puan, net ve yanlış yapılan konular arasındaki farkı gör.",
-          })
-        )
-      )
-    );
+    // Tıklanan deneme ile kronolojik olarak en yakın denemeyi karşılaştır.
+    // Liste en yeniden eskiye sıralıdır.
+    let aId;
+    let bId;
+    if (indeks >= denemeler.length - 1) {
+      aId = denemeler[indeks].id;
+      bId = denemeler[indeks - 1].id;
+    } else {
+      aId = denemeler[indeks + 1].id;
+      bId = denemeler[indeks].id;
+    }
 
+    const panel = el("div", { class: "karsilastir-panel" });
     const aSec = el("select", { class: "secim", "aria-label": "Birinci deneme" });
     const bSec = el("select", { class: "secim", "aria-label": "İkinci deneme" });
     denemeler.forEach((d) => {
@@ -226,14 +235,6 @@
       aSec.appendChild(el("option", { value: d.id, text: etiket }));
       bSec.appendChild(el("option", { value: d.id, text: etiket }));
     });
-
-    const gecerli = (id) => denemeler.some((d) => d.id === id);
-    let aId = gecerli(karsilastirmaSecim.a) ? karsilastirmaSecim.a : denemeler[1].id;
-    let bId = gecerli(karsilastirmaSecim.b) ? karsilastirmaSecim.b : denemeler[0].id;
-    if (aId === bId) {
-      aId = denemeler[1].id;
-      bId = denemeler[0].id;
-    }
     aSec.value = aId;
     bSec.value = bId;
 
@@ -265,8 +266,6 @@
       }
       oncekiA = aSec.value;
       oncekiB = bSec.value;
-      karsilastirmaSecim.a = aSec.value;
-      karsilastirmaSecim.b = bSec.value;
       cizSonuc();
     }
 
@@ -274,9 +273,16 @@
     bSec.addEventListener("change", () => degisti(bSec));
 
     cizSonuc();
-    kart.appendChild(secimSar);
-    kart.appendChild(sonuc);
-    return kart;
+    panel.appendChild(secimSar);
+    panel.appendChild(sonuc);
+
+    pencere({
+      baslik: "Denemeyi karşılaştır",
+      icerik: panel,
+      eylemler: [{ metin: "Kapat", tur: "hayalet" }],
+    });
+    const kutu = document.querySelector("#modal .modal");
+    if (kutu) kutu.classList.add("modal-karsilastir");
   }
 
   function karsilastirmaOzeti(a, b) {
@@ -416,7 +422,7 @@
       sar.appendChild(
         el("p", {
           class: "ipucu",
-          text: "Konu karşılaştırması için deneme kartındaki “Yanlışlarım → Yanlış Yaptığım Konular” bölümünden konu işaretle.",
+          text: "Konu karşılaştırması için denemenin “Yanlışlarım → Yanlış Yaptığım Konular” bölümünden konu işaretle.",
         })
       );
       return sar;
@@ -477,6 +483,252 @@
     return sar;
   }
 
+  /* ------------------------------------------------------ deneme menüsü / detay */
+
+  function denemeMenusuAc(id) {
+    const d = D.denemeGetir(id);
+    if (!d) {
+      bildir("Deneme bulunamadı", "hata");
+      return;
+    }
+    const denemeler = D.denemeleriGetir();
+    const h = LGS.puan.hesapla(d);
+    const hedef = hedefPuanGetir();
+    const hedefDurum = hedefKarsilastir(h.puan, hedef);
+    const karsilastirilabilir = denemeler.length >= 2;
+
+    const govde = el("div", { class: "deneme-menu" });
+    govde.appendChild(
+      el(
+        "div",
+        { class: "deneme-menu-ozet" },
+        el(
+          "p",
+          { class: "deneme-menu-meta", text: tarihBicim(d.tarih) + (d.yayin ? " · " + d.yayin : "") }
+        ),
+        el(
+          "div",
+          { class: "deneme-menu-rozetler" },
+          el("span", { class: "rozet vurgu", text: "Puan " + puanBicim(h.puan) }),
+          el("span", { class: "rozet", text: "Net " + netBicim(h.toplamNet) }),
+          el("span", { class: "rozet", text: "D " + h.toplamD + " · Y " + h.toplamY + " · B " + h.toplamB })
+        ),
+        el("span", {
+          class: "deneme-menu-hedef " + hedefDurum.sinif,
+          text: "Hedef " + puanBicim(hedef) + " · " + hedefDurum.metin,
+        })
+      )
+    );
+
+    const ogeler = [
+      {
+        anahtar: "gor",
+        ikon: IKON.gor,
+        baslik: "Denemeyi gör",
+        aciklama: "Puan, ders dağılımı, notlar ve yanlış konular",
+        tikla: () => denemeDetayAc(d.id),
+      },
+      {
+        anahtar: "karsilastir",
+        ikon: IKON.karsilastir,
+        baslik: "Denemeyi karşılaştır",
+        aciklama: karsilastirilabilir
+          ? "Başka bir denemeyle farkları gör"
+          : "Karşılaştırmak için en az 2 deneme gerekli",
+        pasif: !karsilastirilabilir,
+        tikla: () => denemeKarsilastirmaAc(d.id),
+      },
+      {
+        anahtar: "duzenle",
+        ikon: IKON.duzenle,
+        baslik: "Denemeyi düzenle",
+        aciklama: "Doğru, yanlış, tarih ve notları değiştir",
+        tikla: () => denemePenceresi(d.id),
+      },
+      {
+        anahtar: "sil",
+        ikon: IKON.sil,
+        baslik: "Denemeyi sil",
+        aciklama: "Kaydı ve fotoğrafları kalıcı olarak kaldır",
+        sil: true,
+        tikla: () => silOnayla(d),
+      },
+    ];
+
+    const liste = el("div", { class: "deneme-menu-liste" });
+    ogeler.forEach((o, sira) => {
+      const dugme = el(
+        "button",
+        {
+          class: "deneme-menu-oge" + (o.sil ? " sil" : "") + (o.pasif ? " pasif" : ""),
+          type: "button",
+          "data-eylem": o.anahtar,
+          disabled: o.pasif ? true : null,
+          onClick: o.tikla,
+        },
+        el("span", { class: "deneme-menu-ikon", html: o.ikon }),
+        el(
+          "span",
+          { class: "deneme-menu-metin" },
+          el("strong", { text: o.baslik }),
+          el("span", { text: o.aciklama })
+        ),
+        o.pasif ? null : el("span", { class: "deneme-menu-ok", html: IKON.ok })
+      );
+      dugme.style.setProperty("--sira", String(sira));
+      liste.appendChild(dugme);
+    });
+    govde.appendChild(liste);
+
+    pencere({ baslik: d.ad || "İsimsiz deneme", icerik: govde });
+  }
+
+  function denemeDetayAc(id) {
+    const d = D.denemeGetir(id);
+    if (!d) {
+      bildir("Deneme bulunamadı", "hata");
+      return;
+    }
+    const h = LGS.puan.hesapla(d);
+    const hedef = hedefPuanGetir();
+    const hedefDurum = hedefKarsilastir(h.puan, hedef);
+
+    const kap = el("div", { class: "deneme-detay" });
+    kap.appendChild(
+      el(
+        "div",
+        { class: "deneme-detay-ust" },
+        el(
+          "div",
+          { class: "deneme-detay-puan" },
+          el("span", { class: "deneme-detay-etiket", text: "Tahmini LGS puanı" }),
+          el("strong", { class: puanSinif(h.puan), text: puanBicim(h.puan) }),
+          el("span", {
+            class: "deneme-detay-hedef " + hedefDurum.sinif,
+            text: "Hedef " + puanBicim(hedef) + " · " + hedefDurum.metin,
+          })
+        ),
+        el(
+          "div",
+          { class: "deneme-detay-rozetler" },
+          el("span", { class: "rozet vurgu", text: "Net " + netBicim(h.toplamNet) }),
+          el("span", { class: "rozet", text: "Doğru " + h.toplamD }),
+          el("span", { class: "rozet", text: "Yanlış " + h.toplamY }),
+          el("span", { class: "rozet", text: "Boş " + h.toplamB })
+        )
+      )
+    );
+
+    const tablo = el("div", {
+      class: "deneme-detay-tablo",
+      role: "table",
+      "aria-label": "Ders bazlı sonuçlar",
+    });
+    tablo.appendChild(
+      el(
+        "div",
+        { class: "deneme-detay-satir deneme-detay-bas", role: "row" },
+        el("span", { role: "columnheader", text: "Ders" }),
+        el("span", { role: "columnheader", text: "D" }),
+        el("span", { role: "columnheader", text: "Y" }),
+        el("span", { role: "columnheader", text: "B" }),
+        el("span", { role: "columnheader", text: "Net" })
+      )
+    );
+    h.dersler.forEach((s) => {
+      tablo.appendChild(
+        el(
+          "div",
+          { class: "deneme-detay-satir", role: "row" },
+          el("span", { class: "deneme-detay-ders", role: "cell", text: s.kisa, title: s.ad }),
+          el("span", { role: "cell", text: String(s.d) }),
+          el("span", { role: "cell", text: String(s.y) }),
+          el("span", { role: "cell", text: String(s.b) }),
+          el("span", { class: "deneme-detay-net", role: "cell", text: netBicim(s.net) })
+        )
+      );
+    });
+    kap.appendChild(
+      el(
+        "div",
+        { class: "deneme-detay-bolum" },
+        el("div", { class: "karsilastir-alt-bas", text: "Ders bazlı sonuçlar" }),
+        tablo
+      )
+    );
+
+    if (h.hatali && h.hatali.length) {
+      kap.appendChild(el("p", { class: "uyari", text: h.hatali.join(" · ") }));
+    }
+
+    if (d.notlar) {
+      kap.appendChild(
+        el(
+          "div",
+          { class: "deneme-detay-bolum" },
+          el("div", { class: "karsilastir-alt-bas", text: "Notlar" }),
+          el("p", { class: "deneme-not", text: d.notlar })
+        )
+      );
+    }
+
+    const konular = Array.isArray(d.yanlisKonular) ? d.yanlisKonular : [];
+    const konuBolum = el("div", { class: "deneme-detay-bolum" });
+    konuBolum.appendChild(
+      el("div", {
+        class: "karsilastir-alt-bas",
+        text: "Yanlış yapılan konular" + (konular.length ? " · " + konular.length : ""),
+      })
+    );
+    if (!konular.length) {
+      konuBolum.appendChild(
+        el("p", {
+          class: "ipucu",
+          text: "Bu deneme için henüz yanlış konu işaretlenmemiş. “Yanlışlarım” bölümünden ekleyebilirsin.",
+        })
+      );
+    } else {
+      const izgara = el("div", { class: "deneme-detay-konular" });
+      konular.forEach((k) => {
+        izgara.appendChild(
+          el(
+            "div",
+            { class: "deneme-detay-konu" },
+            el("strong", { text: k.konu }),
+            el("span", { text: dersAdi(k.ders) + " · " + k.unite })
+          )
+        );
+      });
+      konuBolum.appendChild(izgara);
+    }
+    kap.appendChild(konuBolum);
+
+    pencere({
+      baslik: d.ad || "İsimsiz deneme",
+      icerik: kap,
+      eylemler: [
+        { metin: "Kapat", tur: "hayalet" },
+        {
+          html: IKON.gor + " Yanlışlarım",
+          tur: "hayalet",
+          onTikla: () => {
+            yanlislarAc(d.id);
+            return false;
+          },
+        },
+        {
+          html: IKON.lise + " Bu puanla liseler",
+          tur: "birincil",
+          onTikla: () => {
+            LGS.arayuz.pencereKapat();
+            LGS.lise.puanaGit(h.puan, d.ad || "Deneme");
+            return false;
+          },
+        },
+      ],
+    });
+  }
+
   function denemeKarti(d, hedef, onceki) {
     const h = LGS.puan.hesapla(d);
     const hedefDurum = hedefKarsilastir(h.puan, hedef);
@@ -497,7 +749,20 @@
 
     return el(
       "article",
-      { class: "kart deneme-kart" },
+      {
+        class: "kart deneme-kart deneme-kart-tiklanabilir",
+        role: "button",
+        tabindex: "0",
+        "aria-haspopup": "dialog",
+        "aria-label": (d.ad || "İsimsiz deneme") + " · deneme menüsünü aç",
+        onClick: () => denemeMenusuAc(d.id),
+        onKeydown: (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            denemeMenusuAc(d.id);
+          }
+        },
+      },
       el(
         "div",
         { class: "deneme-ust" },
@@ -537,11 +802,14 @@
       d.notlar ? el("p", { class: "deneme-not", text: d.notlar }) : null,
       el(
         "div",
-        { class: "deneme-eylem" },
-        el("button", { class: "btn kucuk birincil", html: '<svg class="satir-ikon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg> Bu puanla liseler', title: "Bu denemenin puanıyla girilebilen liseleri gör", onClick: () => LGS.lise.puanaGit(h.puan, d.ad || "Deneme") }),
-        el("button", { class: "btn kucuk hayalet", text: "Düzenle", onClick: () => denemePenceresi(d.id) }),
-        el("button", { class: "btn kucuk hayalet", text: "Yanlışlarım", onClick: () => yanlislarAc(d.id) }),
-        el("button", { class: "btn kucuk hayalet sil", text: "Sil", onClick: () => silOnayla(d) })
+        { class: "deneme-menu-ipucu", "aria-hidden": "true" },
+        el(
+          "span",
+          { class: "deneme-menu-ipucu-sol" },
+          el("span", { class: "deneme-menu-ipucu-ikon", html: IKON.menu }),
+          "Menüyü aç"
+        ),
+        el("span", { class: "deneme-menu-ipucu-ok", html: IKON.ok })
       )
     );
   }
