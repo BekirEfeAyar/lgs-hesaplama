@@ -2221,3 +2221,292 @@ textarea:focus {
     transition: none !important;
   }
 }
+
+/* ------------------------------------------------------------ özel seçim */
+
+.secim-kutu {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+select.secim-yerel {
+  display: none !important;
+}
+
+.secim-dugme {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 11px 10px 12px;
+  border: 1px solid var(--kenar);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--yuzey-kati) 58%, var(--zemin));
+  color: var(--metin);
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 0.25s ease,
+    background-color 0.3s ease,
+    box-shadow 0.35s var(--gecis-yumusak),
+    color 0.25s ease;
+}
+
+.secim-deger {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.secim-ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--metin-soluk);
+  transition:
+    transform 0.35s var(--gecis-yumusak),
+    color 0.25s ease;
+}
+
+.secim-ok svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.secim-dugme:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ana) 40%, var(--kenar));
+  background: color-mix(in srgb, var(--ana) 4%, color-mix(in srgb, var(--yuzey-kati) 58%, var(--zemin)));
+}
+
+.secim-dugme:hover:not(:disabled) .secim-ok {
+  color: var(--ana);
+}
+
+.secim-dugme:focus {
+  outline: none;
+}
+
+.secim-dugme:focus-visible,
+.secim-kutu.acik .secim-dugme {
+  border-color: color-mix(in srgb, var(--ana) 62%, var(--kenar));
+  background: var(--yuzey-kati);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ana) 14%, transparent);
+}
+
+.secim-kutu.acik .secim-ok {
+  color: var(--ana);
+  transform: rotate(180deg);
+}
+
+.secim-dugme:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.secim-liste {
+  position: fixed;
+  z-index: 95;
+  display: grid;
+  grid-auto-rows: min-content;
+  gap: 2px;
+  width: max-content;
+  min-width: 0;
+  max-width: min(380px, calc(100vw - 24px));
+  padding: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid color-mix(in srgb, var(--metin) 12%, var(--kenar));
+  border-radius: 16px;
+  background: var(--yuzey-kati);
+  color: var(--metin);
+  box-shadow:
+    0 24px 54px -24px rgba(5, 20, 16, 0.45),
+    0 6px 16px -10px rgba(5, 20, 16, 0.28);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--metin) 22%, transparent) transparent;
+  transform-origin: top center;
+  animation: secimGel 0.26s var(--gecis-yumusak) both;
+}
+
+[data-tema="koyu"] .secim-liste {
+  border-color: color-mix(in srgb, var(--metin) 16%, var(--kenar));
+  box-shadow:
+    0 30px 68px -22px rgba(0, 0, 0, 0.86),
+    0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
+.secim-liste::-webkit-scrollbar {
+  width: 9px;
+}
+
+.secim-liste::-webkit-scrollbar-thumb {
+  border: 2.5px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--metin) 22%, transparent);
+  background-clip: padding-box;
+}
+
+.secim-liste.yukari {
+  transform-origin: bottom center;
+  animation-name: secimGelYukari;
+}
+
+@keyframes secimGel {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.96);
+  }
+}
+
+@keyframes secimGelYukari {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.96);
+  }
+}
+
+.secim-sec {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 12px 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--metin);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: center center;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s var(--gecis-hizli);
+}
+
+.secim-sec-nokta {
+  position: relative;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--metin-soluk) 50%, transparent);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.secim-sec-nokta::after {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 50%;
+  background: var(--ana);
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 0.18s ease,
+    transform 0.24s var(--gecis-yumusak);
+}
+
+.secim-sec-metin {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.secim-sec:hover:not(:disabled),
+.secim-sec.etkin {
+  background: color-mix(in srgb, var(--ana) 9%, transparent);
+}
+
+.secim-sec.secili {
+  background: color-mix(in srgb, var(--ana) 11%, transparent);
+  font-weight: 600;
+}
+
+.secim-sec.secili:hover:not(:disabled),
+.secim-sec.secili.etkin {
+  background: color-mix(in srgb, var(--ana) 17%, transparent);
+}
+
+.secim-sec.secili .secim-sec-nokta {
+  border-color: var(--ana);
+}
+
+.secim-sec.secili .secim-sec-nokta::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.secim-sec:hover:not(:disabled) .secim-sec-nokta,
+.secim-sec.etkin .secim-sec-nokta {
+  border-color: color-mix(in srgb, var(--ana) 70%, var(--metin-soluk));
+}
+
+.secim-sec:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ana) 15%, transparent);
+}
+
+.secim-sec:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+.secim-sec:focus-visible {
+  outline: 2px solid var(--ana);
+  outline-offset: -2px;
+}
+
+@media (max-width: 520px) {
+  .secim-liste {
+    max-width: calc(100vw - 24px);
+  }
+
+  .secim-sec {
+    min-height: 40px;
+    padding: 9px 11px 9px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .secim-dugme,
+  .secim-ok,
+  .secim-liste,
+  .secim-sec,
+  .secim-sec-nokta,
+  .secim-sec-nokta::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

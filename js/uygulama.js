@@ -113,6 +113,7 @@
   function ciz() {
     const icerik = $("#icerik");
     if (!icerik) return;
+    LGS.arayuz.secimKapat(false);
     icerik.innerHTML = "";
     const sayfa = SAYFALAR[aktifSayfa] || SAYFALAR.denemeler;
     try {
@@ -128,6 +129,7 @@
         )
       );
     }
+    LGS.arayuz.secimleriGelistir(icerik);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
