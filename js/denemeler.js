@@ -9,6 +9,9 @@
   const D = LGS.depo;
   const B = () => LGS.bulut;
 
+  // Karşılaştırma seçimleri sekme değişse de korunur.
+  let karsilastirmaSecim = { a: null, b: null };
+
   /** Giriş varsa true (bulut yazılabilir). */
   function bulutta() {
     return !!(B() && B().girisVar());
@@ -50,6 +53,9 @@
 
     kap.appendChild(istatistikKartlari(ozet));
     kap.appendChild(seriGrafigi(ozet));
+
+    const karsilastirma = karsilastirmaKarti(denemeler);
+    if (karsilastirma) kap.appendChild(karsilastirma);
 
     const baslik = el(
       "div",
@@ -156,6 +162,319 @@
         el("span", { text: veriler[veriler.length - 1].tarih.slice(0, 10) })
       )
     );
+  }
+
+  /* ------------------------------------------------------ deneme karşılaştırma */
+
+  function isaretliSayi(x) {
+    const n = Math.round(Number(x) || 0);
+    if (n > 0) return "+" + n;
+    if (n < 0) return "−" + Math.abs(n);
+    return "0";
+  }
+
+  function isaretliOndaBir(x) {
+    const n = ondaBir(x);
+    if (n > 0) return "+" + puanBicim(n);
+    if (n < 0) return "−" + puanBicim(-n);
+    return puanBicim(0);
+  }
+
+  function isaretliNet(x) {
+    const n = Math.round((Number(x) || 0) * 100) / 100;
+    if (n > 0) return "+" + netBicim(n);
+    if (n < 0) return "−" + netBicim(-n);
+    return netBicim(0);
+  }
+
+  function farkSinif(x, ters) {
+    const n = ondaBir(x);
+    if (n === 0) return "ayni";
+    if (ters) return n < 0 ? "iyi" : "kotu";
+    return n > 0 ? "iyi" : "kotu";
+  }
+
+  function denemeEtiketi(d) {
+    const ad = d.ad || "İsimsiz deneme";
+    return d.tarih ? tarihBicim(d.tarih) + " · " + ad : ad;
+  }
+
+  function karsilastirmaKarti(denemeler) {
+    if (denemeler.length < 2) return null;
+
+    const kart = el("section", { class: "kart karsilastir-kart", "aria-labelledby": "karsilastir-baslik" });
+    kart.appendChild(
+      el(
+        "div",
+        { class: "karsilastir-bas" },
+        el(
+          "div",
+          null,
+          el("div", { class: "kart-bas", id: "karsilastir-baslik", text: "Denemeleri karşılaştır" }),
+          el("p", {
+            class: "ipucu",
+            text: "İki deneme seç; puan, net ve yanlış yapılan konular arasındaki farkı gör.",
+          })
+        )
+      )
+    );
+
+    const aSec = el("select", { class: "secim", "aria-label": "Birinci deneme" });
+    const bSec = el("select", { class: "secim", "aria-label": "İkinci deneme" });
+    denemeler.forEach((d) => {
+      const etiket = denemeEtiketi(d);
+      aSec.appendChild(el("option", { value: d.id, text: etiket }));
+      bSec.appendChild(el("option", { value: d.id, text: etiket }));
+    });
+
+    const gecerli = (id) => denemeler.some((d) => d.id === id);
+    let aId = gecerli(karsilastirmaSecim.a) ? karsilastirmaSecim.a : denemeler[1].id;
+    let bId = gecerli(karsilastirmaSecim.b) ? karsilastirmaSecim.b : denemeler[0].id;
+    if (aId === bId) {
+      aId = denemeler[1].id;
+      bId = denemeler[0].id;
+    }
+    aSec.value = aId;
+    bSec.value = bId;
+
+    const sonuc = el("div", { class: "karsilastir-sonuc" });
+    const secimSar = el(
+      "div",
+      { class: "karsilastir-secim" },
+      el("label", { class: "alan" }, el("span", { class: "alan-etiket", text: "1. deneme (başlangıç)" }), aSec),
+      el("span", { class: "karsilastir-ok", "aria-hidden": "true", text: "→" }),
+      el("label", { class: "alan" }, el("span", { class: "alan-etiket", text: "2. deneme" }), bSec)
+    );
+
+    let oncekiA = aSec.value;
+    let oncekiB = bSec.value;
+
+    function cizSonuc() {
+      const a = denemeler.find((d) => d.id === aSec.value) || denemeler[1];
+      const b = denemeler.find((d) => d.id === bSec.value) || denemeler[0];
+      sonuc.innerHTML = "";
+      sonuc.appendChild(karsilastirmaOzeti(a, b));
+      sonuc.appendChild(karsilastirmaDersleri(a, b));
+      sonuc.appendChild(karsilastirmaKonulari(a, b));
+    }
+
+    function degisti(kaynak) {
+      if (aSec.value === bSec.value) {
+        if (kaynak === aSec) bSec.value = oncekiA;
+        else aSec.value = oncekiB;
+      }
+      oncekiA = aSec.value;
+      oncekiB = bSec.value;
+      karsilastirmaSecim.a = aSec.value;
+      karsilastirmaSecim.b = bSec.value;
+      cizSonuc();
+    }
+
+    aSec.addEventListener("change", () => degisti(aSec));
+    bSec.addEventListener("change", () => degisti(bSec));
+
+    cizSonuc();
+    kart.appendChild(secimSar);
+    kart.appendChild(sonuc);
+    return kart;
+  }
+
+  function karsilastirmaOzeti(a, b) {
+    const ha = LGS.puan.hesapla(a);
+    const hb = LGS.puan.hesapla(b);
+    const puanFark = ondaBir(hb.puan - ha.puan);
+    const netFark = Math.round((hb.toplamNet - ha.toplamNet) * 100) / 100;
+    const dFark = hb.toplamD - ha.toplamD;
+    const yFark = hb.toplamY - ha.toplamY;
+    const bFark = hb.toplamB - ha.toplamB;
+
+    const metrikler = [
+      {
+        etiket: "Puan",
+        deger: isaretliOndaBir(puanFark),
+        alt: puanBicim(ha.puan) + " → " + puanBicim(hb.puan),
+        sinif: farkSinif(puanFark),
+      },
+      {
+        etiket: "Net",
+        deger: isaretliNet(netFark),
+        alt: netBicim(ha.toplamNet) + " → " + netBicim(hb.toplamNet),
+        sinif: farkSinif(netFark),
+      },
+      {
+        etiket: "Doğru",
+        deger: isaretliSayi(dFark),
+        alt: ha.toplamD + " → " + hb.toplamD,
+        sinif: farkSinif(dFark),
+      },
+      {
+        etiket: "Yanlış",
+        deger: isaretliSayi(yFark),
+        alt: ha.toplamY + " → " + hb.toplamY,
+        sinif: farkSinif(yFark, true),
+      },
+      {
+        etiket: "Boş",
+        deger: isaretliSayi(bFark),
+        alt: ha.toplamB + " → " + hb.toplamB,
+        sinif: "ayni",
+      },
+    ];
+
+    const sar = el("div", { class: "karsilastir-ozet" });
+    const izgara = el("div", { class: "karsilastir-metrikler" });
+    metrikler.forEach((m) => {
+      izgara.appendChild(
+        el(
+          "div",
+          { class: "karsilastir-metrik" },
+          el("span", { class: "karsilastir-metrik-etiket", text: m.etiket }),
+          el("strong", { class: "karsilastir-metrik-deger " + m.sinif, text: m.deger }),
+          el("span", { class: "karsilastir-metrik-alt", text: m.alt })
+        )
+      );
+    });
+    sar.appendChild(izgara);
+
+    const cumle =
+      puanFark === 0
+        ? "İki denemenin puanı aynı."
+        : "2. deneme, 1. denemeden " +
+          isaretliOndaBir(puanFark) +
+          " puan " +
+          (puanFark > 0 ? "yüksek." : "düşük.");
+    sar.appendChild(el("p", { class: "karsilastir-cumle", text: cumle }));
+    return sar;
+  }
+
+  function karsilastirmaDersleri(a, b) {
+    const ha = LGS.puan.hesapla(a);
+    const hb = LGS.puan.hesapla(b);
+    const sar = el("div", { class: "karsilastir-dersler" });
+    sar.appendChild(el("div", { class: "karsilastir-alt-bas", text: "Ders bazlı net farkı" }));
+
+    const tablo = el("div", {
+      class: "karsilastir-tablo",
+      role: "table",
+      "aria-label": "Ders bazlı net karşılaştırması",
+    });
+    tablo.appendChild(
+      el(
+        "div",
+        { class: "karsilastir-tablo-bas", role: "row" },
+        el("span", { role: "columnheader", text: "Ders" }),
+        el("span", { role: "columnheader", text: "1. deneme" }),
+        el("span", { role: "columnheader", text: "2. deneme" }),
+        el("span", { role: "columnheader", text: "Fark" })
+      )
+    );
+
+    LGS.DERSLER.forEach((ders) => {
+      const da = ha.dersler.find((x) => x.id === ders.id) || { d: 0, y: 0, net: 0 };
+      const db = hb.dersler.find((x) => x.id === ders.id) || { d: 0, y: 0, net: 0 };
+      const fark = Math.round((db.net - da.net) * 100) / 100;
+      tablo.appendChild(
+        el(
+          "div",
+          { class: "karsilastir-tablo-satir", role: "row" },
+          el("span", { class: "karsilastir-ders", role: "cell", text: ders.kisa, title: ders.ad }),
+          el("span", { role: "cell", text: netBicim(da.net), title: "D " + da.d + " · Y " + da.y }),
+          el("span", { role: "cell", text: netBicim(db.net), title: "D " + db.d + " · Y " + db.y }),
+          el("span", { class: "karsilastir-fark " + farkSinif(fark), role: "cell", text: isaretliNet(fark) })
+        )
+      );
+    });
+    sar.appendChild(tablo);
+    return sar;
+  }
+
+  function karsilastirmaKonulari(a, b) {
+    const aHarita = new Map();
+    const bHarita = new Map();
+    (a.yanlisKonular || []).forEach((k) => {
+      if (k && k.ders && k.unite && k.konu) aHarita.set(konuAnahtari(k), k);
+    });
+    (b.yanlisKonular || []).forEach((k) => {
+      if (k && k.ders && k.unite && k.konu) bHarita.set(konuAnahtari(k), k);
+    });
+
+    const yeni = [];
+    const duzelen = [];
+    const devam = [];
+    bHarita.forEach((k, anahtar) => {
+      if (aHarita.has(anahtar)) devam.push(k);
+      else yeni.push(k);
+    });
+    aHarita.forEach((k, anahtar) => {
+      if (!bHarita.has(anahtar)) duzelen.push(k);
+    });
+
+    const sar = el("div", { class: "karsilastir-konular" });
+    sar.appendChild(el("div", { class: "karsilastir-alt-bas", text: "Yanlış yapılan konular" }));
+
+    if (!aHarita.size && !bHarita.size) {
+      sar.appendChild(
+        el("p", {
+          class: "ipucu",
+          text: "Konu karşılaştırması için deneme kartındaki “Yanlışlarım → Yanlış Yaptığım Konular” bölümünden konu işaretle.",
+        })
+      );
+      return sar;
+    }
+
+    const gruplar = [
+      {
+        anahtar: "yeni",
+        baslik: "Yeni yanlışlar",
+        aciklama: "2. denemede işaretlenen yeni konular",
+        liste: yeni,
+      },
+      {
+        anahtar: "duzelen",
+        baslik: "Düzelen konular",
+        aciklama: "1. denemede vardı, 2. denemede yok",
+        liste: duzelen,
+      },
+      {
+        anahtar: "devam",
+        baslik: "Devam edenler",
+        aciklama: "İki denemede de yanlış yapılan konular",
+        liste: devam,
+      },
+    ];
+
+    const izgara = el("div", { class: "konu-karsilastir-izgara" });
+    gruplar.forEach((grup) => {
+      const kutu = el("div", { class: "konu-karsilastir-grup " + grup.anahtar });
+      kutu.appendChild(
+        el(
+          "div",
+          { class: "konu-karsilastir-bas" },
+          el("span", { text: grup.baslik }),
+          el("span", { class: "sayac", text: String(grup.liste.length) })
+        )
+      );
+      kutu.appendChild(el("p", { class: "konu-karsilastir-aciklama", text: grup.aciklama }));
+      if (!grup.liste.length) {
+        kutu.appendChild(el("p", { class: "konu-karsilastir-bos", text: "Yok" }));
+      } else {
+        const liste = el("div", { class: "konu-karsilastir-liste" });
+        grup.liste.forEach((k) => {
+          liste.appendChild(
+            el(
+              "div",
+              { class: "konu-karsilastir-satir" },
+              el("strong", { text: k.konu }),
+              el("span", { text: dersAdi(k.ders) + " · " + k.unite })
+            )
+          );
+        });
+        kutu.appendChild(liste);
+      }
+      izgara.appendChild(kutu);
+    });
+    sar.appendChild(izgara);
+    return sar;
   }
 
   function denemeKarti(d, hedef, onceki) {
