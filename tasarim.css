@@ -23,6 +23,8 @@
   --hata: #d33d26;
   --golge: 0 1px 2px rgba(9, 35, 28, 0.04), 0 22px 55px -28px rgba(9, 35, 28, 0.32);
   --golge-buyuk: 0 36px 90px -38px rgba(9, 35, 28, 0.45);
+  --perde: rgba(5, 16, 13, 0.64);
+  --perde-odak: rgba(3, 10, 8, 0.78);
   --r: 24px;
   --r-k: 14px;
   --serif: "Fraunces", Georgia, "Times New Roman", serif;
@@ -54,6 +56,7 @@
   --hata: #ff7058;
   --golge: 0 1px 0 rgba(255, 255, 255, 0.04), 0 24px 60px -30px rgba(0, 0, 0, 0.75);
   --golge-buyuk: 0 40px 100px -40px rgba(0, 0, 0, 0.85);
+  --perde-odak: rgba(1, 5, 4, 0.82);
   --vurgu-1: #ff7058;
   --vurgu-2: #4be1c3;
   --vurgu-3: #d7ff5a;
@@ -949,7 +952,46 @@ textarea:focus {
 }
 
 .modal-katman {
-  background: rgba(5, 16, 13, 0.64);
+  background-color: var(--perde);
+  transition: background-color 0.34s ease;
+}
+
+.modal-katman::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 78% 72% at 50% 47%,
+    transparent 36%,
+    rgba(0, 0, 0, 0.16) 72%,
+    rgba(0, 0, 0, 0.34) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.34s ease;
+}
+
+[data-tema="koyu"] .modal-katman::before {
+  background: radial-gradient(
+    ellipse 78% 72% at 50% 47%,
+    transparent 34%,
+    rgba(0, 0, 0, 0.24) 72%,
+    rgba(0, 0, 0, 0.46) 100%
+  );
+}
+
+.modal-katman.modal-odak {
+  background-color: var(--perde-odak);
+}
+
+.modal-katman.modal-odak::before {
+  opacity: 1;
+}
+
+.modal-katman > .modal {
+  position: relative;
+  z-index: 1;
 }
 
 .modal-katman:not([hidden]) {
@@ -958,6 +1000,22 @@ textarea:focus {
 
 .modal-katman:not([hidden]) .modal {
   animation: modalGel 0.48s var(--gecis-yumusak) both;
+}
+
+.modal-katman.modal-odak .modal {
+  border-color: color-mix(in srgb, var(--ana) 24%, var(--kenar));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ana) 10%, transparent),
+    var(--golge-buyuk),
+    0 0 90px -34px color-mix(in srgb, var(--ana) 36%, transparent);
+}
+
+[data-tema="koyu"] .modal-katman.modal-odak .modal {
+  border-color: color-mix(in srgb, var(--ana) 30%, var(--kenar));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ana) 14%, transparent),
+    0 40px 100px -38px rgba(0, 0, 0, 0.92),
+    0 0 100px -34px color-mix(in srgb, var(--ana) 30%, transparent);
 }
 
 @keyframes katmanGel {
@@ -1247,6 +1305,12 @@ textarea:focus {
   #icerik.sayfa-giris {
     opacity: 1;
     transform: none;
+  }
+
+  .modal-katman,
+  .modal-katman::before {
+    animation: none !important;
+    transition: none !important;
   }
 
   .menu-kart,

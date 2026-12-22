@@ -279,6 +279,7 @@
     pencere({
       baslik: "Denemeyi karşılaştır",
       icerik: panel,
+      odak: true,
       eylemler: [{ metin: "Kapat", tur: "hayalet" }],
     });
     const kutu = document.querySelector("#modal .modal");
@@ -706,6 +707,7 @@
     pencere({
       baslik: d.ad || "İsimsiz deneme",
       icerik: kap,
+      odak: true,
       eylemler: [
         { metin: "Kapat", tur: "hayalet" },
         {
@@ -976,6 +978,7 @@
     pencere({
       baslik: id ? "Denemeyi düzenle" : "Yeni deneme",
       icerik: form,
+      odak: !!id,
       eylemler: [
         { metin: "Vazgeç", tur: "hayalet" },
         {
@@ -1066,6 +1069,7 @@
     pencere({
       baslik: (deneme.ad || "Deneme") + " · Yanlışlarım",
       icerik: kap,
+      odak: true,
       eylemler: [{ metin: "Kapat", tur: "hayalet", onTikla: () => LGS.uygulama.ciz() }],
     });
   }

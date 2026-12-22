@@ -67,13 +67,15 @@
 
   /**
    * Modal pencere açar.
-   * @param {Object} secenekler {baslik, icerik(HTMLElement|string), eylemler:[{metin,tur,onTikla}]}
+   * @param {Object} secenekler {baslik, icerik(HTMLElement|string), eylemler:[{metin,tur,onTikla}], odak?:boolean}
+   *   odak true ise arka plan biraz daha karartılır ve modal öne çıkarılır.
    */
   function pencere(secenekler) {
     secimKapat(false);
     const katman = $("#modal");
     katman.innerHTML = "";
     katman.hidden = false;
+    katman.classList.toggle("modal-odak", !!secenekler.odak);
     kapatmaDuzenleyici = secenekler.kapatildiginda || null;
 
     const kutu = el("div", { class: "modal", role: "dialog", "aria-modal": "true" });
@@ -122,6 +124,7 @@
     secimKapat(false);
     const katman = $("#modal");
     katman.hidden = true;
+    katman.classList.remove("modal-odak");
     katman.innerHTML = "";
     if (kapatmaDuzenleyici) kapatmaDuzenleyici();
     kapatmaDuzenleyici = null;
